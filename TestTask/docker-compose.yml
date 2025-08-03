@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  # Сервис базы данных PostgreSQL
+  db:
+    image: postgres:15-alpine
+    container_name: events-db
+    environment:
+      POSTGRES_DB: events_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data # Сохраняем данные БД между перезапусками
+
+  # Сервис нашего приложения
+  app:
+    container_name: events-app
+    # Собираем образ из Dockerfile в текущей директории
+    build: .
+    ports:
+      - "8080:8080"
+    # Зависит от сервиса 'db', Docker Compose запустит 'db' первым
+    depends_on:
+      - db
+    # Передаем переменные окружения для подключения к БД
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/events_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=root
+
+# Определяем volume для персистентности данных БД
+volumes:
+  postgres_data:
